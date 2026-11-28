@@ -62,6 +62,10 @@ h1{font-family:var(--f-display);font-weight:900;font-size:clamp(24px,4vw,34px);l
 svg.map{width:100%;height:auto;display:block;background:var(--sea);border-radius:6px}
 svg.map path{stroke:var(--stroke);stroke-width:.8;cursor:pointer;transition:fill .35s}
 svg.map path:hover,svg.map path.sel{stroke:var(--fg);stroke-width:1.6}
+svg.map .stamp text{paint-order:stroke;stroke:var(--sea);stroke-width:5px;stroke-linejoin:round;pointer-events:none}
+svg.map .stamp .s-dis{font-family:var(--f-display);font-weight:700;font-size:17px;fill:var(--muted)}
+svg.map .stamp .s-wk{font-family:var(--f-display);font-weight:900;font-size:30px;fill:var(--fg)}
+svg.map .stamp .s-per{font-family:var(--f-body);font-size:15px;fill:var(--muted)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin-top:10px;align-items:center}
 .legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-2px;margin-right:4px}
 .legend .ttl{color:var(--fg);font-weight:700}
@@ -171,6 +175,9 @@ Promise.all([fetch("data.json").then(r=>r.json()),fetch("pref_paths.json").then(
   const box=document.createElementNS("http://www.w3.org/2000/svg","g");
   box.innerHTML='<rect x="165" y="12" width="250" height="122" rx="6" fill="none" stroke="var(--line)" stroke-width="1.2"/><text x="175" y="30" font-size="13" fill="var(--muted)">沖縄県</text>';
   svg.insertBefore(box,svg.firstChild);
+  const st=document.createElementNS("http://www.w3.org/2000/svg","g");st.setAttribute("class","stamp");st.setAttribute("aria-hidden","true");
+  st.innerHTML='<text class="s-dis" x="652" y="497" text-anchor="end"></text><text class="s-wk" x="652" y="532" text-anchor="end"></text><text class="s-per" x="652" y="556" text-anchor="end"></text>';
+  svg.appendChild(st);
   svg.addEventListener("pointermove",e=>{const p=e.target.dataset&&e.target.dataset.p;p?showTip(p,e):hideTip()});
   svg.addEventListener("pointerleave",hideTip);
   svg.addEventListener("click",e=>{const p=e.target.dataset.p;if(p)select(p)});
@@ -203,6 +210,10 @@ function render(){
   $("unit").textContent="都道府県別 "+cfg.unit;
   $("period").innerHTML=`${w.year}年 第${w.week}週<small>${w.period}（最新：第${D.weeks.at(-1).week}週）</small>`;
   $("wklabel").textContent=`第${w.week}週`;
+  const latest=wi===D.weeks.length-1;
+  document.querySelector(".stamp .s-dis").textContent=cfg.name;
+  document.querySelector(".stamp .s-wk").textContent=`${w.year}年 第${w.week}週`;
+  document.querySelector(".stamp .s-per").textContent=w.period+(latest?"（最新）":"");
   document.querySelectorAll("svg.map path").forEach(el=>{const v=w.prefs[el.dataset.p][dis];
     el.style.fill=`var(--c${cls(v)})`;el.classList.toggle("sel",el.dataset.p===sel);
     el.setAttribute("aria-label",`${el.dataset.p} ${fmt(v)}`)});
