@@ -13,3 +13,9 @@
 | `data.json` | 週ごとの都道府県別データ |
 | `pref_paths.json` | 都道府県の形（SVG） |
 | `scripts/update_data.py` | JIHS から新しい週を取得して `data.json` に追加 |
+
+## スマホのホーム画面に追加する（アプリとして使う）
+- iPhone（Safari）：共有ボタン →「ホーム画面に追加」
+- Android（Chrome）：メニュー（︙）→「アプリをインストール」または「ホーム画面に追加」
+
+`manifest.webmanifest` と `sw.js`（オフライン時は前回のデータを表示）でPWAとして動きます。

@@ -1,0 +1,15 @@
+{
+  "name": "感染症流行マップ",
+  "short_name": "流行マップ",
+  "description": "インフルエンザとRSウイルスの都道府県別流行状況（JIHS IDWR速報データ）",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#f6f7f8",
+  "theme_color": "#b9431a",
+  "icons": [
+    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}
