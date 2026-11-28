@@ -23,6 +23,7 @@ SENTINEL = {
     "covid": "COVID-19",
 }
 NOTIFIABLE = {"pert": "百日咳"}  # all-case reporting; shown per 100,000 population
+KEEP_WEEKS = 104  # keep about two years; older weeks stay available on the JIHS site
 POP = json.load(open("population.json", encoding="utf-8"))["population"]
 
 
@@ -140,7 +141,7 @@ def main(argv):
     if not added:
         print(f"no new week after {year}年第{week}週")
         return 3
-    db["weeks"] = [weeks[k] for k in sorted(weeks)]
+    db["weeks"] = [weeks[k] for k in sorted(weeks)][-KEEP_WEEKS:]
     db["updated"] = time.strftime("%Y-%m-%d")
     db["source"] = "国立健康危機管理研究機構(JIHS) IDWR速報データ（定点把握・全数把握、都道府県別）"
     json.dump(db, open("data.json", "w", encoding="utf-8"), ensure_ascii=False)
