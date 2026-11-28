@@ -1,5 +1,5 @@
-// Network first so weekly data updates show up; fall back to the last cached copy when offline.
-const CACHE = "kansen-map-v2";
+// Network first (revalidating past the browser cache) so updates show up right away; fall back to the last cached copy when offline.
+const CACHE = "kansen-map-v3";
 const CORE = ["./", "index.html", "data.json", "pref_paths.json", "population.json", "manifest.webmanifest", "icons/icon-192.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(CACHE).then(c => c.addAll(CORE))); self.skipWaiting(); });
 self.addEventListener("activate", e => {
@@ -10,7 +10,7 @@ self.addEventListener("fetch", e => {
   const url = new URL(e.request.url);
   if (e.request.method !== "GET" || url.origin !== location.origin) return;
   e.respondWith(
-    fetch(e.request).then(res => {
+    fetch(e.request, { cache: "no-cache" }).then(res => {
       if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
       return res;
     }).catch(() => caches.match(e.request, { ignoreSearch: true }))
