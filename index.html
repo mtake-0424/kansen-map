@@ -42,8 +42,8 @@ h1{font-family:var(--f-display);font-weight:900;font-size:clamp(24px,4vw,34px);l
 @media (max-width:600px){.period{text-align:left}}
 .period small{display:block;font-family:var(--f-body);font-weight:400;font-size:12px;color:var(--muted)}
 .controls{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px}
-.seg{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
-.seg button{font:inherit;font-weight:700;border:0;background:transparent;color:var(--muted);padding:7px 16px;cursor:pointer}
+.seg{display:flex;flex-wrap:wrap;gap:6px;flex:1 1 100%}
+.seg button{font:inherit;font-size:14px;font-weight:700;border:1px solid var(--line);border-radius:99px;background:transparent;color:var(--muted);padding:5px 13px;cursor:pointer}
 .seg button[aria-pressed="true"]{background:var(--fg);color:var(--bg)}
 .seg button:focus-visible,.play:focus-visible,input:focus-visible,.rank button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 .slider{flex:1 1 260px;display:flex;align-items:center;gap:10px;min-width:0}
@@ -86,15 +86,14 @@ svg.trend text{fill:var(--muted);font-size:10px;font-family:var(--f-num)}
   <header>
     <div>
       <h1>感染症流行マップ</h1>
-      <p class="sub">都道府県別 定点当たり報告数（1医療機関あたりの週間患者数）</p>
+      <p class="sub" id="unit">都道府県別 定点当たり報告数（1医療機関あたりの週間患者数）</p>
     </div>
     <div class="period" id="period">読み込み中…<small></small></div>
   </header>
 
   <div class="controls" role="group" aria-label="表示の切り替え">
-    <div class="seg" role="group" aria-label="疾患">
-      <button type="button" id="btn-flu" aria-pressed="true">インフルエンザ</button>
-      <button type="button" id="btn-rsv" aria-pressed="false">RSウイルス</button>
+    <div class="seg" id="seg" role="group" aria-label="疾患">
+
     </div>
     <div class="slider">
       <button type="button" class="play" id="play">▶ 推移を再生</button>
@@ -117,28 +116,45 @@ svg.trend text{fill:var(--muted);font-size:10px;font-family:var(--f-num)}
 
   <p class="note">
     出典：国立健康危機管理研究機構（JIHS）感染症情報提供サイト「<a href="https://id-info.jihs.go.jp/surveillance/idwr/provisional/sokuhou.html" target="_blank" rel="noopener">IDWR速報データ</a>」定点把握疾患（週報告）都道府県別。JIHSが新しい週を公開すると（通常は火曜日）、翌朝までに自動で反映されます。速報値のため、後日の週報・年報で修正されることがあります。
-    インフルエンザは急性呼吸器感染症（ARI）定点、RSウイルス感染症は小児科定点からの報告です。インフルエンザの色分けは国の基準値（注意報レベル10、警報レベル30）に合わせています。RSウイルスには国の警報基準がないため、目安として区切っています。
+    報告元の定点：インフルエンザ・新型コロナは急性呼吸器感染症（ARI）定点、RSウイルス・A群溶連菌・手足口病・ヘルパンギーナは小児科定点、マイコプラズマ肺炎は基幹定点です。定点の種類が違うため、疾患どうしで数値を比べないでください。
+    百日咳は全数把握疾患のため、週の報告数を総務省統計局「人口推計」（2024年10月1日現在）の都道府県人口で割り、人口10万人あたりに直しています。
+    色分けの区切りのうち「警報」「注意報」は国の警報・注意報発生システムの基準値（インフルエンザ 注意報10・警報30、A群溶連菌 警報8、手足口病 警報5、ヘルパンギーナ 警報6）です。それ以外の区切りは目安です。
     地図：jpn-atlas（国土地理院 地球地図日本を元に作成、BSD-3ライセンス）。
   </p>
 </div>
 
 <script>
 const PREFS="北海道 青森県 岩手県 宮城県 秋田県 山形県 福島県 茨城県 栃木県 群馬県 埼玉県 千葉県 東京都 神奈川県 新潟県 富山県 石川県 福井県 山梨県 長野県 岐阜県 静岡県 愛知県 三重県 滋賀県 京都府 大阪府 兵庫県 奈良県 和歌山県 鳥取県 島根県 岡山県 広島県 山口県 徳島県 香川県 愛媛県 高知県 福岡県 佐賀県 長崎県 熊本県 大分県 宮崎県 鹿児島県 沖縄県".split(" ");
+const SENT="定点当たり報告数（1医療機関あたりの週間患者数）";
 const DIS={
-  flu:{name:"インフルエンザ",bins:[1,5,10,20,30],labels:["1未満","1〜5","5〜10","10〜20 注意報","20〜30","30以上 警報"],
+  flu:{name:"インフルエンザ",short:"インフル",bins:[1,5,10,20,30],marks:{10:"注意報",30:"警報"},unit:SENT,
        level:v=>v>=30?["警報レベル",5]:v>=10?["注意報レベル",3]:v>=1?["流行入り",1]:["流行前",0]},
-  rsv:{name:"RSウイルス",bins:[0.5,1,2,3,4],labels:["0.5未満","0.5〜1","1〜2","2〜3","3〜4","4以上"],
-       level:v=>v>=3?["多い",5]:v>=2?["やや多い",3]:v>=1?["増加",1]:["少ない",0]}
+  rsv:{name:"RSウイルス感染症",short:"RSウイルス",bins:[0.5,1,2,3,4],marks:{},unit:SENT},
+  gas:{name:"A群溶連菌咽頭炎",short:"A群溶連菌",bins:[1,2,4,6,8],marks:{8:"警報"},unit:SENT},
+  hfmd:{name:"手足口病",short:"手足口病",bins:[0.5,1,2,3.5,5],marks:{5:"警報"},unit:SENT},
+  herp:{name:"ヘルパンギーナ",short:"ヘルパンギーナ",bins:[0.5,1,2,4,6],marks:{6:"警報"},unit:SENT},
+  myco:{name:"マイコプラズマ肺炎",short:"マイコプラズマ",bins:[0.25,0.5,1,1.5,2],marks:{},unit:"定点当たり報告数（基幹定点 1医療機関あたりの週間患者数）"},
+  covid:{name:"新型コロナ（COVID-19）",short:"新型コロナ",bins:[1,2,5,10,15],marks:{},unit:SENT},
+  pert:{name:"百日咳",short:"百日咳",bins:[0.05,0.1,0.25,0.5,1],marks:{},unit:"人口10万人あたりの週間報告数（全数把握）",digits:3}
 };
+const LV=["ほぼなし","少ない","やや多い","多い","かなり多い","非常に多い"];
+for(const [k,c] of Object.entries(DIS)){
+  const b=c.bins,f=x=>String(x),m=x=>c.marks[x]?" "+c.marks[x]:"";
+  c.labels=[f(b[0])+"未満"].concat(b.slice(1).map((x,i)=>f(b[i])+"〜"+f(x)+m(b[i])),[f(b[4])+"以上"+m(b[4])]);
+  if(!c.level)c.level=v=>{let i=0;while(i<b.length&&v>=b[i])i++;const top=Object.keys(c.marks).map(Number).filter(t=>v>=t).pop();
+    return [top?c.marks[top]+"レベル":LV[i], i>=5?5:i>=3?3:i>=1?1:0]};
+}
 let D,paths,dis="flu",wi=0,sel="東京都",timer=null;
 const $=id=>document.getElementById(id);
 const cls=v=>{const b=DIS[dis].bins;let i=0;while(i<b.length&&v>=b[i])i++;return i};
-const fmt=v=>v.toFixed(2);
+const fmt=v=>v.toFixed(DIS[dis].digits||2);
 
 Promise.all([fetch("data.json").then(r=>r.json()),fetch("pref_paths.json").then(r=>r.json())]).then(([d,p])=>{
   D=d;paths=p;wi=D.weeks.length-1;
   try{const s=JSON.parse(localStorage.getItem("kmap")||"{}");if(DIS[s.dis])dis=s.dis;if(PREFS.includes(s.sel))sel=s.sel}catch(e){}
   $("week").max=wi;$("week").value=wi;
+  $("seg").innerHTML=Object.entries(DIS).map(([k,c])=>`<button type="button" data-k="${k}" aria-pressed="${k===dis}">${c.short}</button>`).join("");
+  $("seg").querySelectorAll("button").forEach(b=>b.onclick=()=>setDis(b.dataset.k));
   const svg=$("map");
   PREFS.forEach((n,i)=>{const el=document.createElementNS("http://www.w3.org/2000/svg","path");
     el.setAttribute("d",paths[i+1]);el.dataset.p=n;el.setAttribute("tabindex","0");el.setAttribute("aria-label",n);if(n==="沖縄県")el.setAttribute("transform","translate(160,-505)");svg.appendChild(el)});
@@ -154,8 +170,7 @@ Promise.all([fetch("data.json").then(r=>r.json()),fetch("pref_paths.json").then(
 
 function save(){try{localStorage.setItem("kmap",JSON.stringify({dis,sel}))}catch(e){}}
 function select(p){sel=p;save();render()}
-function setDis(k){dis=k;$("btn-flu").setAttribute("aria-pressed",k==="flu");$("btn-rsv").setAttribute("aria-pressed",k==="rsv");save();render()}
-$("btn-flu").onclick=()=>setDis("flu");$("btn-rsv").onclick=()=>setDis("rsv");
+function setDis(k){dis=k;document.querySelectorAll("#seg button").forEach(b=>b.setAttribute("aria-pressed",b.dataset.k===k));save();render()}
 $("week").oninput=e=>{wi=+e.target.value;render()};
 $("play").onclick=()=>{
   if(timer){clearInterval(timer);timer=null;$("play").textContent="▶ 推移を再生";return}
@@ -171,6 +186,7 @@ function hideTip(){$("tip").hidden=true}
 
 function render(){
   const w=D.weeks[wi],cfg=DIS[dis];
+  $("unit").textContent="都道府県別 "+cfg.unit;
   $("period").innerHTML=`${w.year}年 第${w.week}週<small>${w.period}（最新：第${D.weeks.at(-1).week}週）</small>`;
   $("wklabel").textContent=`第${w.week}週`;
   document.querySelectorAll("svg.map path").forEach(el=>{const v=w.prefs[el.dataset.p][dis];
@@ -195,11 +211,11 @@ function render(){
 function trend(){
   const W=320,H=150,L=30,R=8,T=10,B=22,n=D.weeks.length;
   const ys=D.weeks.map(w=>w.prefs[sel][dis]),ns=D.weeks.map(w=>w.national[dis]);
-  const mx=Math.max(...ys,...ns,dis==="flu"?10:1);
-  const step=mx>40?20:mx>20?10:mx>8?5:mx>4?1:mx>2?0.5:0.25,top=Math.ceil(mx/step)*step;
+  const mk=Object.keys(DIS[dis].marks).map(Number),mx=Math.max(...ys,...ns,DIS[dis].bins[1],mk.length?Math.min(...mk):0);
+  const step=mx>40?20:mx>20?10:mx>8?5:mx>4?1:mx>2?0.5:mx>1?0.25:mx>0.4?0.1:0.05,top=Math.ceil(mx/step)*step;
   const x=i=>L+(W-L-R)*i/(n-1),y=v=>T+(H-T-B)*(1-v/top);
   let g="";for(let t=0;t<=top+1e-9;t+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="1"/><text x="${L-4}" y="${y(t)+3}" text-anchor="end">${+t.toFixed(2)}</text>`;
-  if(dis==="flu")[10,30].forEach(t=>{if(t<=top)g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--c4)" stroke-dasharray="3 3" stroke-width="1"/><text x="${L+4}" y="${y(t)-3}">${t===10?"注意報":"警報"}</text>`});
+  mk.forEach(t=>{if(t<=top)g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--c4)" stroke-dasharray="3 3" stroke-width="1"/><text x="${L+4}" y="${y(t)-3}">${DIS[dis].marks[t]}</text>`});
   D.weeks.forEach((w,i)=>{if(i%Math.max(1,Math.ceil(n/6))===0||i===n-1)g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${w.week}週</text>`});
   const line=a=>a.map((v,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
   const area=line(ys)+`L${x(n-1)},${y(0)}L${x(0)},${y(0)}Z`;
