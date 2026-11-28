@@ -216,7 +216,7 @@ function trend(){
   const x=i=>L+(W-L-R)*i/(n-1),y=v=>T+(H-T-B)*(1-v/top);
   let g="";for(let t=0;t<=top+1e-9;t+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="1"/><text x="${L-4}" y="${y(t)+3}" text-anchor="end">${+t.toFixed(2)}</text>`;
   mk.forEach(t=>{if(t<=top)g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--c4)" stroke-dasharray="3 3" stroke-width="1"/><text x="${L+4}" y="${y(t)-3}">${DIS[dis].marks[t]}</text>`});
-  D.weeks.forEach((w,i)=>{if(i%Math.max(1,Math.ceil(n/6))===0||i===n-1)g+=`<text x="${x(i)}" y="${H-6}" text-anchor="middle">${w.week}週</text>`});
+  D.weeks.forEach((w,i)=>{if(i%Math.max(1,Math.ceil(n/6))===0||i===n-1)g+=`<text x="${x(i)}" y="${H-6}" text-anchor="${i===n-1?"end":i===0?"start":"middle"}">${w.week}週</text>`});
   const line=a=>a.map((v,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
   const area=line(ys)+`L${x(n-1)},${y(0)}L${x(0)},${y(0)}Z`;
   return `<svg class="trend" viewBox="0 0 ${W} ${H}" role="img" aria-label="${sel}の週ごとの推移">${g}
