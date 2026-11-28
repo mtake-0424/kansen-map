@@ -1,11 +1,11 @@
 import csv, io, urllib.request, sys
 def get(url):
     return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "kansen-map-updater"}), timeout=60).read()
-for kind in ["teiten", "zensu"]:
+for kind in ["zensu"]:
     t = get(f"https://id-info.jihs.go.jp/surveillance/idwr/provisional/2026/46/2026-46-{kind}.csv").decode("cp932", "replace")
-    rows = list(csv.reader(io.StringIO(t)))
+    rows = list(csv.reader(io.StringIO(t, newline="")))
     print(f"== {kind}: {len(rows)} rows")
-    for i, r in enumerate(rows[:6]): print(i, r[:200])
+    for i, r in enumerate(rows[:6]): print(i, [ (j,c) for j,c in enumerate(r) if "百日" in c or j<3 ])
     for i, r in enumerate(rows[6:12]): print(i+6, r[:12])
     print("last", rows[-3:])
 import openpyxl
