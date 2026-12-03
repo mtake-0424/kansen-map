@@ -82,6 +82,7 @@ h2{font-family:var(--f-display);font-weight:700;font-size:16px;margin:0 0 6px}
 .meta{font-size:12px;color:var(--muted)}
 svg.trend{width:100%;height:auto;display:block;margin-top:8px}
 svg.trend text{fill:var(--muted);font-size:10px;font-family:var(--f-num)}
+svg.trend text{paint-order:stroke;stroke:var(--surface);stroke-width:3px;stroke-linejoin:round}
 .rank ol{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:2px}
 .rank button{all:unset;box-sizing:border-box;width:100%;display:grid;grid-template-columns:22px 5.5em 1fr 3.8em;gap:8px;align-items:center;padding:3px 4px;border-radius:5px;cursor:pointer;font-size:13px}
 .rank button:hover{background:var(--sea)}
@@ -246,8 +247,14 @@ function trend(){
   const x=i=>L+(W-L-R)*i/Math.max(1,n-1),y=v=>T+(H-T-B)*(1-v/top);
   let g="";for(let t=0;t<=top+1e-9;t+=step)g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--line)" stroke-width="1"/><text x="${L-4}" y="${y(t)+3}" text-anchor="end">${+t.toFixed(2)}</text>`;
   mk.forEach(t=>{if(t<=top)g+=`<line x1="${L}" x2="${W-R}" y1="${y(t)}" y2="${y(t)}" stroke="var(--c4)" stroke-dasharray="3 3" stroke-width="1"/><text x="${L+4}" y="${y(t)-3}">${DIS[dis].marks[t]}</text>`});
-  const every=Math.max(1,Math.ceil(n/5));
-  WS.forEach((w,i)=>{if((i%every===0&&n-1-i>=every/2)||i===n-1)g+=`<text x="${x(i)}" y="${H-6}" text-anchor="${i===n-1?"end":i===0?"start":"middle"}">${multi?String(w.year).slice(2)+"/":""}${w.week}週</text>`});
+  // x-axis labels: estimate each label's width and skip any that would touch a neighbour
+  const lab=w=>(multi?String(w.year).slice(2)+"/":"")+w.week+"週";
+  const tw=t=>[...t].reduce((a,c)=>a+(/[0-9\/]/.test(c)?6.2:10.5),0);
+  const span=i=>{const t=tw(lab(WS[i])),a=i===n-1?"end":i===0?"start":"middle",x0=a==="start"?x(i):a==="end"?x(i)-t:x(i)-t/2;return {i,a,x0,x1:x0+t}};
+  const placed=[span(n-1)];
+  const every=Math.max(1,Math.ceil(n/Math.max(2,Math.floor((W-L-R)/(tw(lab(WS[n-1]))+12)))));
+  for(let i=0;i<n-1;i+=every){const sp=span(i);if(placed.every(q=>sp.x1+8<=q.x0||sp.x0>=q.x1+8))placed.push(sp)}
+  placed.forEach(q=>{g+=`<text x="${x(q.i)}" y="${H-6}" text-anchor="${q.a}">${lab(WS[q.i])}</text>`});
   const line=a=>a.map((v,i)=>`${i?"L":"M"}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join("");
   const area=line(ys)+`L${x(n-1)},${y(0)}L${x(0)},${y(0)}Z`;
   return `<svg class="trend" viewBox="0 0 ${W} ${H}" role="img" aria-label="${sel}の週ごとの推移">${g}
